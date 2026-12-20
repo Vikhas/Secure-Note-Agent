@@ -43,7 +43,9 @@ class Settings(BaseSettings):
     OLLAMA_MODEL: str = "llama3"
 
     # Security
-    LEAKAGE_THRESHOLD: float = 0.85
+    # Tuned with eval/run_eval.py: 0.85 caught 5/24 test leaks; 0.60 caught 18/24
+    # with 0/24 safe answers flagged. See eval/README.md.
+    LEAKAGE_THRESHOLD: float = 0.60
     REDACTION_MESSAGE: str = "[REDACTED: Response contained information you are not authorized to access]"
 
     class Config:

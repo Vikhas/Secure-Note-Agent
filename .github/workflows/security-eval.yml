@@ -1,0 +1,67 @@
+name: Security tests & eval
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  security-eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: noteagent
+          POSTGRES_PASSWORD: noteagent_secret
+          POSTGRES_DB: noteagent
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U noteagent"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+
+    env:
+      APP_DB_HOST: localhost
+      DATABASE_URL: postgresql+asyncpg://noteagent:noteagent_secret@localhost:5432/noteagent
+      DATABASE_URL_SYNC: postgresql://noteagent:noteagent_secret@localhost:5432/noteagent
+      PGPASSWORD: noteagent_secret
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies (CPU-only torch)
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt pytest
+
+      - name: Cache embedding model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-all-MiniLM-L6-v2
+
+      - name: Create schema and RLS policies
+        run: psql -h localhost -U noteagent -d noteagent -v ON_ERROR_STOP=1 -f db/init/01_schema.sql
+
+      - name: Seed synthetic corpus
+        run: python -m scripts.seed_database
+
+      - name: Security test suite
+        run: pytest tests/test_security_suite.py -v --junitxml=eval/results/junit.xml
+
+      - name: Evaluation harness
+        run: python -m eval.run_eval
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-results
+          path: eval/results/

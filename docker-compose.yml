@@ -33,7 +33,7 @@ services:
       LLM_PROVIDER: groq
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
-      LEAKAGE_THRESHOLD: "0.85"
+      LEAKAGE_THRESHOLD: "0.60"
     ports:
       - "8000:8000"
     depends_on:

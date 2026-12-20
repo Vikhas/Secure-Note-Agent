@@ -160,7 +160,7 @@ def seed():
             role = level_to_role[level]
             ws = level_to_workspace[level]
             
-            if "Finance" in doc_name:
+            if "Finance" in doc_name or "Financial" in doc_name:
                 role = "finance_director"
                 ws = "finance"
                 
